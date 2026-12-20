@@ -1,0 +1,7 @@
+bin/
+obj/
+dist/
+dist_portable/
+.idea/
+.vs/
+*.user

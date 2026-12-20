@@ -1,0 +1,62 @@
+namespace RegionRec;
+
+sealed class ControlsTab : SettingsTab
+{
+    readonly HotkeyButton regionKey, fullKey, stopKey, pauseKey, abortKey;
+    readonly CheckBox sameKey, atLogin;
+    readonly bool wasAtLogin = Startup.IsOn;
+
+    public ControlsTab(Settings s) : base("Controls")
+    {
+        regionKey = new HotkeyButton("Record region", s.RegionKey);
+        fullKey = new HotkeyButton("Record full screen", s.FullScreenKey);
+        stopKey = new HotkeyButton("Stop recording", s.StopKey);
+        pauseKey = new HotkeyButton("Pause or resume", s.PauseKey);
+        abortKey = new HotkeyButton("Abort recording", s.AbortKey);
+        sameKey = Check("Stop recording with the same key as start", s.StopWithStartKey);
+        atLogin = Check("Start RegionRec when I log in", wasAtLogin);
+
+        Row("Record region", regionKey);
+        Row("Record full screen", fullKey);
+        Row("", sameKey);
+        Row("Stop recording", stopKey);
+        Row("Pause or resume", pauseKey);
+        Row("Abort recording", abortKey);
+        Row("", Note("Click a key to change it. Pause and abort only work while recording."));
+        Row("", atLogin);
+        Row("", Note("It starts hidden in the tray, so your keys work right away."));
+
+        sameKey.CheckedChanged += (_, _) => OnChanged();
+    }
+
+    // stored by Windows
+    public bool LoginChanged => atLogin.Checked != wasAtLogin;
+
+    public void SaveLogin()
+    {
+        if (LoginChanged) Startup.Set(atLogin.Checked);
+    }
+
+    public bool HasDuplicateKeys
+    {
+        get
+        {
+            var used = new List<Keys> { regionKey.Hotkey, fullKey.Hotkey, pauseKey.Hotkey, abortKey.Hotkey };
+            if (!sameKey.Checked) used.Add(stopKey.Hotkey);
+            used.RemoveAll(k => k == Keys.None);
+            return used.Distinct().Count() < used.Count;
+        }
+    }
+
+    public override void Apply(Settings s)
+    {
+        s.RegionKey = regionKey.Hotkey;
+        s.FullScreenKey = fullKey.Hotkey;
+        s.StopKey = stopKey.Hotkey;
+        s.PauseKey = pauseKey.Hotkey;
+        s.AbortKey = abortKey.Hotkey;
+        s.StopWithStartKey = sameKey.Checked;
+    }
+
+    public override void RefreshView() => stopKey.Enabled = !sameKey.Checked;
+}
