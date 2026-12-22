@@ -2,6 +2,8 @@
 
 Basically ShareX, using the old UI style with only screen recording and region recording.
 
+![RegionRec's main window, listing recordings grouped by date](docs/screenshot.png)
+
 ## Requirements
 
 - 64-bit Windows 10 (version 2004 or newer) or Windows 11

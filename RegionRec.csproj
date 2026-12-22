@@ -22,6 +22,11 @@
     <PathMap>$(MSBuildProjectDirectory)=/src</PathMap> <!-- no local paths in the exe -->
   </PropertyGroup>
 
+  <!-- portable build downloads the portable update -->
+  <PropertyGroup Condition="'$(SelfContained)' == 'true'">
+    <DefineConstants>$(DefineConstants);PORTABLE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <Compile Remove="dist\**;dist_portable\**" />
   </ItemGroup>

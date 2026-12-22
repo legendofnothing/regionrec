@@ -4,8 +4,23 @@ namespace RegionRec;
 
 partial class MainForm
 {
+    readonly ImageList thumbs = new() { ColorDepth = ColorDepth.Depth32Bit };
+    readonly Dictionary<string, Bitmap> thumbCache = [];
+    readonly HashSet<string> thumbPending = [];
+    readonly ToolStripButton viewButton = new() { TextAlign = ContentAlignment.MiddleLeft };
+    readonly List<ToolStripMenuItem> sortItems = [];
+    Bitmap? placeholder;
+
     void BuildList()
     {
+        // ImageList tops out at 256
+        float scale = Math.Min(DeviceDpi / 96f, 1.6f);
+        thumbs.ImageSize = new Size((int)(160 * scale), (int)(90 * scale));
+        list.LargeImageList = thumbs;
+        list.ShowItemToolTips = true;
+        viewButton.Click += (_, _) => { settings.Thumbnails = !settings.Thumbnails; ApplyView(); SaveSettings(); };
+        side.Items.Add(viewButton);
+
         list.Dock = DockStyle.Fill;
         list.View = View.Details;
         list.FullRowSelect = true;
@@ -31,8 +46,45 @@ partial class MainForm
         menu.Items.Add("Copy file", null, (_, _) => WithSelected(CopyFile));
         menu.Items.Add("Open", null, (_, _) => WithSelected(Open));
         menu.Items.Add("Show in folder", null, (_, _) => WithSelected(p => Process.Start(Explorer, $"/select,\"{p}\"")));
-        menu.Opening += (_, e) => e.Cancel = list.SelectedItems.Count == 0;
+        var fileItems = menu.Items.Cast<ToolStripItem>().ToList();
+        // no column headers to click in thumbnail view
+        var sortSeparator = new ToolStripSeparator();
+        menu.Items.Add(sortSeparator);
+        foreach (var by in Enum.GetValues<SortBy>())
+        {
+            var item = new ToolStripMenuItem($"Sort by {by.ToString().ToLowerInvariant()}");
+            item.Click += (_, _) => SortList(by);
+            sortItems.Add(item);
+            menu.Items.Add(item);
+        }
+        menu.Opening += (_, e) =>
+        {
+            bool selected = list.SelectedItems.Count > 0, sorting = settings.Thumbnails;
+            if (!selected && !sorting) { e.Cancel = true; return; }
+            foreach (var i in fileItems) i.Visible = selected;
+            sortSeparator.Visible = selected && sorting;
+            for (int i = 0; i < sortItems.Count; i++)
+            {
+                sortItems[i].Visible = sorting;
+                sortItems[i].Checked = (int)settings.SortBy == i;
+            }
+            menu.ShowCheckMargin = sorting;
+        };
         list.ContextMenuStrip = menu;
+        ApplyView(false); // filled once the window shows
+    }
+
+    void ApplyView(bool refresh = true)
+    {
+        list.View = settings.Thumbnails ? View.LargeIcon : View.Details;
+        viewButton.Text = settings.Thumbnails ? "Show as list" : "Show thumbnails";
+        if (refresh) RefreshList();
+    }
+
+    void SaveSettings()
+    {
+        try { settings.Save(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     void WithSelected(Action<string> action)
@@ -65,7 +117,12 @@ partial class MainForm
             foreach (var f in sorted)
             {
                 // creation date changes when copied
-                var item = new ListViewItem([f.Name, f.LastWriteTime.ToString("g"), $"{f.Length / 1048576.0:0.0} MB"]) { Tag = f.FullName };
+                var item = new ListViewItem([f.Name, f.LastWriteTime.ToString("g"), $"{f.Length / 1048576.0:0.0} MB"])
+                {
+                    Tag = f.FullName,
+                    ImageKey = $"{f.FullName}|{f.LastWriteTimeUtc.Ticks}|{f.Length}", // new key when the file changes
+                    ToolTipText = settings.Thumbnails ? $"{f.Name}\n{f.LastWriteTime:g}\n{f.Length / 1048576.0:0.0} MB" : ""
+                };
                 if (settings.SortBy == SortBy.Date)
                 {
                     var period = Period(f.LastWriteTime, DateTime.Today);
@@ -77,8 +134,40 @@ partial class MainForm
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (settings.Thumbnails) FillThumbnails();
         list.EndUpdate();
-        Native.SetSortArrow(list, (int)settings.SortBy, settings.SortDescending);
+        if (!settings.Thumbnails) Native.SetSortArrow(list, (int)settings.SortBy, settings.SortDescending);
+    }
+
+    void FillThumbnails()
+    {
+        var keys = list.Items.Cast<ListViewItem>().Select(i => i.ImageKey).ToHashSet();
+        foreach (var gone in thumbCache.Keys.Where(k => !keys.Contains(k)).ToList())
+        {
+            thumbCache[gone].Dispose();
+            thumbCache.Remove(gone);
+        }
+        placeholder ??= Thumbnails.Placeholder(thumbs.ImageSize);
+        thumbs.Images.Clear();
+        foreach (var key in keys)
+        {
+            thumbs.Images.Add(key, thumbCache.GetValueOrDefault(key) ?? placeholder);
+            if (thumbCache.ContainsKey(key) || !IsHandleCreated || !thumbPending.Add(key)) continue; // results come back through the handle
+            Thumbnails.Request(key[..key.IndexOf('|')], thumbs.ImageSize, bmp => OnUi(() => ThumbnailLoaded(key, bmp)));
+        }
+    }
+
+    void ThumbnailLoaded(string key, Bitmap? bmp)
+    {
+        thumbPending.Remove(key);
+        if (bmp == null) return; // keep the placeholder
+        thumbCache[key] = bmp;
+        int index = thumbs.Images.IndexOfKey(key);
+        if (index < 0) return;
+        thumbs.Images[index] = bmp;
+        thumbs.Images.SetKeyName(index, key);
+        foreach (ListViewItem item in list.Items)
+            if (item.ImageKey == key) list.RedrawItems(item.Index, item.Index, false);
     }
 
     void SortList(SortBy column)
@@ -86,8 +175,7 @@ partial class MainForm
         settings.SortDescending = settings.SortBy == column ? !settings.SortDescending : column != SortBy.Name;
         settings.SortBy = column;
         RefreshList();
-        try { settings.Save(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        SaveSettings();
     }
 
     // same groups as Explorer

@@ -47,6 +47,8 @@ sealed class Settings
     public Keys AbortKey { get; set; } = Keys.Control | Keys.Alt | Keys.X;
     public SortBy SortBy { get; set; } = SortBy.Date;
     public bool SortDescending { get; set; } = true;
+    public bool Thumbnails { get; set; }
+    public bool CheckForUpdates { get; set; } = true;
     public bool ShowAdvanced { get; set; }
     public string ExtraArguments { get; set; } = "";
 

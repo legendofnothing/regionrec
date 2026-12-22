@@ -3,7 +3,7 @@ namespace RegionRec;
 sealed class ControlsTab : SettingsTab
 {
     readonly HotkeyButton regionKey, fullKey, stopKey, pauseKey, abortKey;
-    readonly CheckBox sameKey, atLogin;
+    readonly CheckBox sameKey, atLogin, updates;
     readonly bool wasAtLogin = Startup.IsOn;
 
     public ControlsTab(Settings s) : base("Controls")
@@ -15,6 +15,7 @@ sealed class ControlsTab : SettingsTab
         abortKey = new HotkeyButton("Abort recording", s.AbortKey);
         sameKey = Check("Stop recording with the same key as start", s.StopWithStartKey);
         atLogin = Check("Start RegionRec when I log in", wasAtLogin);
+        updates = Check("Check for updates and install them", s.CheckForUpdates);
 
         Row("Record region", regionKey);
         Row("Record full screen", fullKey);
@@ -25,8 +26,10 @@ sealed class ControlsTab : SettingsTab
         Row("", Note("Click a key to change it. Pause and abort only work while recording."));
         Row("", atLogin);
         Row("", Note("It starts hidden in the tray, so your keys work right away."));
+        Row("", updates);
+        Row("", Note("New versions come from this app's GitHub releases. They are used the next time RegionRec starts."));
 
-        sameKey.CheckedChanged += (_, _) => OnChanged();
+        foreach (var c in new[] { sameKey, updates }) c.CheckedChanged += (_, _) => OnChanged();
     }
 
     // stored by Windows
@@ -56,6 +59,7 @@ sealed class ControlsTab : SettingsTab
         s.PauseKey = pauseKey.Hotkey;
         s.AbortKey = abortKey.Hotkey;
         s.StopWithStartKey = sameKey.Checked;
+        s.CheckForUpdates = updates.Checked;
     }
 
     public override void RefreshView() => stopKey.Enabled = !sameKey.Checked;

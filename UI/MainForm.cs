@@ -52,6 +52,8 @@ sealed partial class MainForm : Form
         var menu = new ContextMenuStrip { Renderer = Theme.Menu, ShowImageMargin = false };
         FillMenu(menu.Items, text => new ToolStripMenuItem(text));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(trayRestart);
+        menu.Items.Add("Check for updates", null, (_, _) => _ = CheckForUpdates(true));
         menu.Items.Add("Open main window", null, (_, _) => ShowWindow());
         menu.Items.Add("Exit", null, (_, _) => Exit());
 
@@ -66,6 +68,7 @@ sealed partial class MainForm : Form
         };
 
         BuildList();
+        BuildUpdates();
         Controls.Add(list);
         Controls.Add(side);
         Controls.Add(status);
@@ -155,6 +158,7 @@ sealed partial class MainForm : Form
         _ = Encoders.Test(settings.FindFfmpeg());
         ShowHotkeys();
         RefreshList();
+        updateTimer.Enabled = settings.CheckForUpdates;
         if (taken != "") MessageBox.Show(this, $"Another program already uses {taken}. Pick different keys in Settings > Controls.",
             Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }

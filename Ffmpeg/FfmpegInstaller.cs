@@ -71,7 +71,7 @@ static class FfmpegInstaller
                 var (url, hash) = await Locate(http, source).ConfigureAwait(false);
                 // named by checksum so only the same file resumes
                 var part = Path.Combine(folder, $"ffmpeg-{hash[..16]}.zip.part");
-                await Download(http, url, part, source.Name, status).ConfigureAwait(false);
+                await Download(http, url, part, source.Name, "FFmpeg", status).ConfigureAwait(false);
                 status("Checking and installing FFmpeg...");
                 try { await Unpack(part, hash, folder).ConfigureAwait(false); }
                 catch (InvalidDataException) { File.Delete(part); throw; }
@@ -121,12 +121,13 @@ static class FfmpegInstaller
     }
 
     // keep reconnecting while it makes progress
-    static async Task Download(HttpClient http, string url, string part, string name, Action<string> status)
+    // what = shown in the status, like "FFmpeg"
+    public static async Task Download(HttpClient http, string url, string part, string name, string what, Action<string> status)
     {
         while (true)
         {
             long before = Size(part);
-            try { await Continue(http, url, part, name, status).ConfigureAwait(false); return; }
+            try { await Continue(http, url, part, name, what, status).ConfigureAwait(false); return; }
             catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException)
             {
                 if (Size(part) <= before) throw;
@@ -138,7 +139,7 @@ static class FfmpegInstaller
 
     static long Size(string file) => File.Exists(file) ? new FileInfo(file).Length : 0;
 
-    static async Task Continue(HttpClient http, string url, string part, string name, Action<string> status)
+    static async Task Continue(HttpClient http, string url, string part, string name, string what, Action<string> status)
     {
         long done = Size(part);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -166,7 +167,7 @@ static class FfmpegInstaller
             int percent = total > 0 ? (int)(done * 100 / total) : 0;
             if (percent == shown) continue;
             shown = percent;
-            status($"Downloading FFmpeg from {name}: {percent}% of {total / 1048576} MB");
+            status($"Downloading {what} from {name}: {percent}% of {total / 1048576} MB");
         }
     }
 
