@@ -41,10 +41,10 @@ static partial class FileNames
         return name != "" ? name : time.ToString("yyyy-MM-dd_HH-mm-ss", Plain);
     }
 
-    public static string Unique(string folder, string name)
+    public static string Unique(string folder, string name, string extension = ".mp4")
     {
-        var path = Path.Combine(folder, name + ".mp4");
-        for (int i = 2; File.Exists(path); i++) path = Path.Combine(folder, $"{name} ({i}).mp4");
+        var path = Path.Combine(folder, name + extension);
+        for (int i = 2; File.Exists(path); i++) path = Path.Combine(folder, $"{name} ({i}){extension}");
         return path;
     }
 

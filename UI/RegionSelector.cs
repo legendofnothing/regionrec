@@ -12,11 +12,18 @@ sealed class RegionSelector : Form
     bool dragging;
     Rectangle selection;
     Rectangle monitor;      // where the drag started
+    readonly Size minSize;
 
     public Rectangle Selected => new(selection.X + desktop.X, selection.Y + desktop.Y, selection.Width, selection.Height);
 
-    public RegionSelector()
+    // the screen as it was when this opened
+    public Bitmap Snapshot() => bright.Clone(selection, PixelFormat.Format32bppArgb);
+
+    public RegionSelector() : this(RecordingCommand.MinSize) { }
+
+    public RegionSelector(Size minSize)
     {
+        this.minSize = minSize;
         bright = new Bitmap(desktop.Width, desktop.Height, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(bright)) g.CopyFromScreen(desktop.Location, Point.Empty, desktop.Size);
         dim = new Bitmap(bright);
@@ -36,7 +43,7 @@ sealed class RegionSelector : Form
                | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);
     }
 
-    bool TooSmall => selection.Width < RecordingCommand.MinSize.Width || selection.Height < RecordingCommand.MinSize.Height;
+    bool TooSmall => selection.Width < minSize.Width || selection.Height < minSize.Height;
 
     protected override void OnShown(EventArgs e)
     {

@@ -7,7 +7,7 @@ namespace RegionRec;
 
 sealed partial class MainForm : Form
 {
-    const int HotkeyRegion = 1, HotkeyFull = 2, HotkeyStop = 3, HotkeyPause = 4, HotkeyAbort = 5;
+    const int HotkeyRegion = 1, HotkeyFull = 2, HotkeyStop = 3, HotkeyPause = 4, HotkeyAbort = 5, HotkeyScreenshot = 6;
 
     readonly Settings settings = Settings.Load();
     readonly Recorder recorder = new();
@@ -16,7 +16,7 @@ sealed partial class MainForm : Form
     readonly NotifyIcon tray = new();
     readonly RecordingList list = new();
     readonly ToolStrip side;
-    readonly List<ToolStripItem> regionItems = [], fullItems = [], stopItems = [], pauseItems = [], abortItems = [], cancelItems = [];
+    readonly List<ToolStripItem> regionItems = [], fullItems = [], screenshotItems = [], stopItems = [], pauseItems = [], abortItems = [], cancelItems = [];
 
     RegionBorder? border;
     RecordBar? bar;
@@ -96,6 +96,7 @@ sealed partial class MainForm : Form
         }
         regionItems.Add(Add("Record region", RecordRegion));
         fullItems.Add(Add("Record full screen", RecordFullScreen));
+        screenshotItems.Add(Add("Screenshot region", ScreenshotRegion));
         stopItems.Add(Add("Stop recording", StopRecording));
         pauseItems.Add(Add("Pause recording", PauseOrResume));
         abortItems.Add(Add("Abort recording", AbortRecording));
@@ -158,7 +159,7 @@ sealed partial class MainForm : Form
         _ = Encoders.Test(settings.FindFfmpeg());
         ShowHotkeys();
         RefreshList();
-        updateTimer.Enabled = settings.CheckForUpdates;
+        ScheduleUpdates();
         if (taken != "") MessageBox.Show(this, $"Another program already uses {taken}. Pick different keys in Settings > Controls.",
             Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }

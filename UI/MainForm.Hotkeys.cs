@@ -13,6 +13,7 @@ partial class MainForm
         }
         Register(HotkeyRegion, settings.RegionKey);
         Register(HotkeyFull, settings.FullScreenKey);
+        Register(HotkeyScreenshot, settings.ScreenshotKey);
         if (!settings.StopWithStartKey) Register(HotkeyStop, settings.StopKey);
         return string.Join(" and ", taken);
     }
@@ -33,13 +34,14 @@ partial class MainForm
 
     void UnregisterHotkeys()
     {
-        foreach (int id in new[] { HotkeyRegion, HotkeyFull, HotkeyStop }) Native.UnregisterHotKey(Handle, id);
+        foreach (int id in new[] { HotkeyRegion, HotkeyFull, HotkeyStop, HotkeyScreenshot }) Native.UnregisterHotKey(Handle, id);
         UnregisterRecordingKeys();
     }
 
     void HotkeyPressed(int id)
     {
-        if (recorder.IsRecording)
+        if (id == HotkeyScreenshot) ScreenshotRegion(); // works while recording too
+        else if (recorder.IsRecording)
         {
             if (id == HotkeyPause) PauseOrResume();
             else if (id == HotkeyAbort) AbortRecording();
@@ -54,6 +56,7 @@ partial class MainForm
         static string With(string text, Keys k) => k == Keys.None ? text : $"{text}  ({HotkeyButton.Describe(k)})";
         foreach (var i in regionItems) i.Text = With("Record region", settings.RegionKey);
         foreach (var i in fullItems) i.Text = With("Record full screen", settings.FullScreenKey);
+        foreach (var i in screenshotItems) i.Text = With("Screenshot region", settings.ScreenshotKey);
         foreach (var i in stopItems) i.Text = With("Stop recording", settings.StopWithStartKey ? Keys.None : settings.StopKey);
         foreach (var i in pauseItems) i.Text = With(recorder.IsPaused ? "Resume recording" : "Pause recording", settings.PauseKey);
         foreach (var i in abortItems) i.Text = With("Abort recording", settings.AbortKey);

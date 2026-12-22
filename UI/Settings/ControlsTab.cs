@@ -2,7 +2,7 @@ namespace RegionRec;
 
 sealed class ControlsTab : SettingsTab
 {
-    readonly HotkeyButton regionKey, fullKey, stopKey, pauseKey, abortKey;
+    readonly HotkeyButton regionKey, fullKey, screenshotKey, stopKey, pauseKey, abortKey;
     readonly CheckBox sameKey, atLogin, updates;
     readonly bool wasAtLogin = Startup.IsOn;
 
@@ -10,6 +10,7 @@ sealed class ControlsTab : SettingsTab
     {
         regionKey = new HotkeyButton("Record region", s.RegionKey);
         fullKey = new HotkeyButton("Record full screen", s.FullScreenKey);
+        screenshotKey = new HotkeyButton("Screenshot region", s.ScreenshotKey);
         stopKey = new HotkeyButton("Stop recording", s.StopKey);
         pauseKey = new HotkeyButton("Pause or resume", s.PauseKey);
         abortKey = new HotkeyButton("Abort recording", s.AbortKey);
@@ -19,6 +20,7 @@ sealed class ControlsTab : SettingsTab
 
         Row("Record region", regionKey);
         Row("Record full screen", fullKey);
+        Row("Screenshot region", screenshotKey);
         Row("", sameKey);
         Row("Stop recording", stopKey);
         Row("Pause or resume", pauseKey);
@@ -44,7 +46,7 @@ sealed class ControlsTab : SettingsTab
     {
         get
         {
-            var used = new List<Keys> { regionKey.Hotkey, fullKey.Hotkey, pauseKey.Hotkey, abortKey.Hotkey };
+            var used = new List<Keys> { regionKey.Hotkey, fullKey.Hotkey, screenshotKey.Hotkey, pauseKey.Hotkey, abortKey.Hotkey };
             if (!sameKey.Checked) used.Add(stopKey.Hotkey);
             used.RemoveAll(k => k == Keys.None);
             return used.Distinct().Count() < used.Count;
@@ -55,6 +57,7 @@ sealed class ControlsTab : SettingsTab
     {
         s.RegionKey = regionKey.Hotkey;
         s.FullScreenKey = fullKey.Hotkey;
+        s.ScreenshotKey = screenshotKey.Hotkey;
         s.StopKey = stopKey.Hotkey;
         s.PauseKey = pauseKey.Hotkey;
         s.AbortKey = abortKey.Hotkey;

@@ -17,7 +17,16 @@ partial class MainForm
             updateTimer.Interval = 6 * 3600_000;
             if (Updater.Installed == null) _ = CheckForUpdates(false);
         };
+        ScheduleUpdates();
+    }
+
+    void ScheduleUpdates()
+    {
+#if DEBUG
+        updateTimer.Enabled = false; // would replace the dev build with the release
+#else
         updateTimer.Enabled = settings.CheckForUpdates;
+#endif
     }
 
     // automatic checks stay quiet unless something got installed

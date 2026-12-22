@@ -102,7 +102,8 @@ partial class MainForm
         list.Groups.Clear();
         try
         {
-            var files = new DirectoryInfo(settings.OutputFolder).EnumerateFiles("*.mp4")
+            var folder = new DirectoryInfo(settings.OutputFolder);
+            var files = folder.EnumerateFiles("*.mp4").Concat(folder.EnumerateFiles("*.png"))
                 .Where(f => !recorder.IsRecording || f.FullName != recorder.FilePath);
             Comparison<FileInfo> order = settings.SortBy switch
             {

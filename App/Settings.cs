@@ -41,6 +41,7 @@ sealed class Settings
     public string FfmpegPath { get; set; } = "";    // empty = auto
     public Keys RegionKey { get; set; } = Keys.Control | Keys.Alt | Keys.R;
     public Keys FullScreenKey { get; set; } = Keys.Control | Keys.Alt | Keys.F;
+    public Keys ScreenshotKey { get; set; } = Keys.Control | Keys.Alt | Keys.C;
     public bool StopWithStartKey { get; set; } = true;
     public Keys StopKey { get; set; } = Keys.Control | Keys.Alt | Keys.S;
     public Keys PauseKey { get; set; } = Keys.Control | Keys.Alt | Keys.P;
